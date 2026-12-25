@@ -23,10 +23,13 @@ local function IsFriendly(guid, flag)
 	end
 end
 local function Cleanse(msg)
-	msg = gsub(msg, "|c[^%[]+%[([^%]]+)%]|h|r", "%1") -- Speed up processing messages with links by removing them
+	if strfind(msg, "|c", 1, true) then
+		msg = gsub(msg, "|c[^%[]+%[([^%]]+)%]|h|r", "%1") -- Speed up processing messages with links by removing them
+	end
 	msg = lower(msg) --Lower all text, remove capitals
-	for k,v in next, repTbl do
-		msg = gsub(msg, k, v)
+	msg = gsub(msg, "[%*%-<>%(%)\"!%?=`'_%+#%%%^&;:~{}%[%] |]", "")
+	if strfind(msg, "[\192-\255]") then
+		msg = gsub(msg, "[\192-\255][\128-\191]+", repTbl)
 	end
 	return msg
 end
@@ -42,7 +45,6 @@ local eventFunc = function(_, event, msg, player, _, _, _, flag, channelId, _, _
 	if issecretvalue(msg) then return end
 	if event == "CHAT_MSG_CHANNEL" and (channelId == 0 or type(channelId) ~= "number") then return end --Only scan official custom channels (gen/trade)
 
-	local trimmedPlayer = Ambiguate(player, "none")
 	if IsFriendly(guid, flag) then return end
 
 	local debug = msg --Save original message format
@@ -90,7 +92,7 @@ local eventFunc = function(_, event, msg, player, _, _, _, flag, channelId, _, _
 			end
 		end
 		if BadBoyLog then
-			BadBoyLog("BadBoy", event, trimmedPlayer, debug)
+			BadBoyLog("BadBoy", event, Ambiguate(player, "none"), debug)
 		end
 		if not BADBOY_BLACKLIST[guid] and not C_InstanceEncounter.IsEncounterInProgress() then
 			local loc = PlayerLocation:CreateFromChatLineID(lineId)
