@@ -2,29 +2,24 @@
 local _, t = ...
 
 t.gnt = function(u, ...)
-	local select, strsplit, tonumber, n, char = select, string.split, tonumber, C_Map.GetMapInfo(u).parentMapID, string.char
+	local select, gmatch, tonumber, char, tconcat = select, string.gmatch, tonumber, string.char, table.concat
+	local n = C_Map.GetMapInfo(u).parentMapID
+	local chars = {}
 	for i = 1, select("#", ...) do
 		local tbl = {}
 		local pos = 0
-		local str = ""
+		local k = 0
+		local offset = i + n
 		local entry = select(i, ...)
-		for l = 1, select("#", strsplit("^", entry)) do
-			local db = select(l, strsplit("^", entry))
-			for j = 1, select("#", strsplit(",", db)) do
-				local tm = select(j, strsplit(",", db))
-				local rn = tonumber(tm)
-				rn = rn - i - n
-				if j == 1 then
-					if pos > 0 then
-						tbl[pos] = str
-						str = ""
-					end
-					pos = pos + 1
-				end
-				str = str .. char(rn)
+		for tm, sep in gmatch(entry, "([^,%^]+)([,%^]?)") do
+			k = k + 1
+			chars[k] = char(tonumber(tm) - offset)
+			if sep ~= "," then
+				pos = pos + 1
+				tbl[pos] = tconcat(chars, "", 1, k)
+				k = 0
 			end
 		end
-		tbl[pos] = str
 		t[i] = tbl
 	end
 	t.gnt = nil
@@ -33,12 +28,54 @@ end
 local strfind = string.find
 t.is = function(msg)
 	local a = 0
-	for i = 1, 6 do
-		for j=1, #t[i] do
-			if strfind(msg, t[i][j]) then
-				a = i>5 and a+3 or i>4 and a-1 or i>3 and a+2 or i>2 and a+1 or a+10
+	for i = 1, 4 do
+		local list = t[i]
+		local weight = i > 3 and 2 or i > 2 and 1 or 10
+		for j = 1, #list do
+			if strfind(msg, list[j]) then
+				a = a + weight
 			end
 		end
 	end
-	return a > 3
+	if a <= 3 then
+		local list = t[6]
+		for j = 1, #list do
+			if strfind(msg, list[j]) then
+				a = a + 3
+			end
+		end
+		if a <= 3 then
+			return false
+		end
+		list = t[5]
+		for j = 1, #list do
+			if strfind(msg, list[j]) then
+				a = a - 1
+				if a <= 3 then
+					return false
+				end
+			end
+		end
+		return true
+	else
+		local list = t[5]
+		for j = 1, #list do
+			if strfind(msg, list[j]) then
+				a = a - 1
+			end
+		end
+		if a > 3 then
+			return true
+		end
+		list = t[6]
+		for j = 1, #list do
+			if strfind(msg, list[j]) then
+				a = a + 3
+				if a > 3 then
+					return true
+				end
+			end
+		end
+		return false
+	end
 end
